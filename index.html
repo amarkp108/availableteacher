@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Substitution Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+        }
+       .header {
+            background: #2c3e50;
+            color: white;
+            padding: 25px;
+            border-radius: 8px 8px 0 0;
+            text-align: center;
+        }
+       .header h1 { font-size: 28px; margin-bottom: 5px; }
+       .header p { font-size: 14px; opacity: 0.9; }
+       .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+       .content { padding: 30px; }
+       .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+        }
+       .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+       .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #34495e;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        input[type="file"], input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+       .status {
+            font-size: 13px;
+            margin-top: 5px;
+            color: #27ae60;
+        }
+       .btn {
+            width: 100%;
+            padding: 14px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+       .btn:hover { background: #2980b9; }
+       .btn:disabled { background: #95a5a6; cursor: not-allowed; }
+       .results {
+            margin-top: 25px;
+            display: none;
+        }
+       .results.show { display: block; }
+       .results-header {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+       .teacher-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+       .teacher-item {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 3px solid #27ae60;
+        }
+       .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #e74c3c;
+            background: #fadbd8;
+            border-radius: 4px;
+        }
+       .footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 13px;
+            border-top: 1px solid #ecf0f1;
+        }
+        @media print {
+           .section:first-child,.btn { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Teacher Substitution Management System</h1>
+            <p>Automated Solution for Finding Available Teachers</p>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <div class="section-title">Step 1: Upload Class Timetables</div>
+                <div class="form-row">
+                    <div>
+                        <label>Class 10-A Timetable (.xlsx)</label>
+                        <input type="file" id="file10A" accept=".xlsx,.xls" />
+                        <div class="status" id="status10A"></div>
+                    </div>
+                    <div>
+                        <label>Class 10-B Timetable (.xlsx)</label>
+                        <input type="file" id="file10B" accept=".xlsx,.xls" />
+                        <div class="status" id="status10B"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Step 2: Enter Substitution Details</div>
+                <div class="form-row">
+                    <div>
+                        <label>Day of Week</label>
+                        <select id="day">
+                            <option value="">Select Day</option>
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                            <option value="Saturday">Saturday</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Period Number</label>
+                        <input type="number" id="period" placeholder="e.g., 1, 2, 3" min="1" max="10" />
+                    </div>
+                <div>
+                    <label>Absent Teacher Name</label>
+                    <input type="text" id="absentTeacher" placeholder="Enter full name as per timetable" />
+                </div>
+            </div>
+
+            <button class="btn" id="findBtn" disabled>Generate Available Teachers List</button>
+
+            <div class="results" id="results"></div>
+        </div>
+
+        <div class="footer">
+            Teacher Substitution Management System | Version 1.0 | For School Internal Use Only
+        </div>
+    </div>
+
+    <script>
+        let allLectures = [];
+        let allTeachers = [];
+
+        function normalize(text) {
+            return text.trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function parseExcelFile(file, className) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                        const lectures = [];
+                        const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+                        for (let i = 6; i < jsonData.length; i++) {
+                            const row = jsonData[i];
+                            if (!row || row.length < 3) continue;
+                            const periodName = row[2];
+                            if (periodName && String(periodName).includes("Break")) continue;
+                            const period = periodName? parseInt(String(periodName).replace("Lect ", "")) : null;
+                            if (!period) continue;
+
+                            days.forEach((day, dayIdx) => {
+                                const cellValue = row[3 + dayIdx];
+                                if (!cellValue || cellValue === "Break") return;
+                                const match = String(cellValue).match(/(.+?)\s*\((.+?)\)/);
+                                if (match) {
+                                    lectures.push({
+                                        class: className,
+                                        day: day,
+                                        period: period,
+                                        teacher: match[2].trim(),
+                                    });
+                                }
+                            });
+                        }
+                        resolve(lectures);
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function handleFileUpload(fileInput, statusId, className) {
+            const file = fileInput.files[0];
+            if (!file) return;
+            document.getElementById(statusId).textContent = "Loading...";
+            try {
+                const lectures = await parseExcelFile(file, className);
+                allLectures = allLectures.filter(l => l.class!== className);
+                allLectures.push(...lectures);
+                allTeachers = [...new Set(allLectures.map(l => l.teacher))];
+                document.getElementById(statusId).textContent = `Loaded: ${lectures.length} lectures`;
+                checkReady();
+            } catch (err) {
+                document.getElementById(statusId).textContent = "Error loading file";
+            }
+        }
+
+        function checkReady() {
+            document.getElementById('findBtn').disabled = allLectures.length === 0;
+        }
+
+        function findTeachers() {
+            const day = document.getElementById('day').value;
+            const period = parseInt(document.getElementById('period').value);
+            const absentTeacher = document.getElementById('absentTeacher').value;
+
+            if (!day ||!period ||!absentTeacher) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const busy = new Set();
+            allLectures.forEach(l => {
+                if (l.day === day && l.period === period) {
+                    busy.add(normalize(l.teacher));
+                }
+            });
+            busy.add(normalize(absentTeacher));
+
+            const available = allTeachers.filter(t =>!busy.has(normalize(t)));
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.classList.add('show');
+
+            if (available.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="results-header">
+                        <strong>Query:</strong> ${day}, Period ${period} | Absent: ${absentTeacher}
+                    </div>
+                    <div class="no-results">No teachers are available for substitution in this period.</div>
+                `;
+            } else {
+                resultsDiv.innerHTML = `
+                    <div class="results-header">
+                        <strong>Query:</strong> ${day}, Period ${period} | Absent Teacher: ${absentTeacher}<br>
+                        <strong>Total Available Teachers:</strong> ${available.length}
+                    </div>
+                    <div class="teacher-grid">
+                        ${available.map((t, i) => `
+                            <div class="teacher-item">${i + 1}. ${t}</div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('file10A').addEventListener('change', (e) => {
+            handleFileUpload(e.target, 'status10A', '10-A');
+        });
+        document.getElementById('file10B').addEventListener('change', (e) => {
+            handleFileUpload(e.target, 'status10B', '10-B');
+        });
+        document.getElementById('findBtn').addEventListener('click', findTeachers);
+    </script>
+</body>
+</html>
